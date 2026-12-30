@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin — Legalisir Ijazah FTK UIN Alauddin Makassar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <!-- ==================== HALAMAN LOGIN ADMIN ==================== -->
+    <main class="form-card login-card" id="loginCard">
+      <header class="card-header">
+        <span class="badge-orange">Panel Admin FTK</span>
+        <h1 class="card-title" style="font-size:22px;">Login Administrator</h1>
+        <p class="card-subtitle">Legalisir Ijazah · UIN Alauddin Makassar</p>
+      </header>
+      <div class="accent-bar" aria-hidden="true"></div>
+
+      <section class="card-body">
+        <div id="loginAlert" class="alert alert-error hidden" role="alert"></div>
+
+        <form id="loginForm" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="loginUsername">Username <span class="required">*</span></label>
+            <input
+              type="text"
+              id="loginUsername"
+              class="form-input"
+              placeholder="Masukkan username admin"
+              autocomplete="username"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="loginPassword">Password <span class="required">*</span></label>
+            <div style="position:relative;">
+              <input
+                type="password"
+                id="loginPassword"
+                class="form-input"
+                style="padding-right:84px;"
+                placeholder="Masukkan password"
+                autocomplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                id="btnTogglePass"
+                class="btn btn-secondary btn-xs"
+                style="position:absolute;right:8px;top:50%;transform:translateY(-50%);border-color:#CBD5E1;color:#475569;"
+              >
+                Lihat
+              </button>
+            </div>
+          </div>
+
+          <div class="actions-row" style="margin-top:24px;">
+            <button type="submit" class="btn btn-primary btn-full" id="btnLogin">
+              <span id="btnLoginSpinner" class="spinner hidden"></span>
+              <span id="btnLoginText">Masuk ke Dashboard</span>
+            </button>
+          </div>
+        </form>
+
+        <p class="field-hint" style="text-align:center;margin-top:18px;">
+          <a href="index.html" style="color:var(--green);font-weight:600;text-decoration:none;">← Kembali ke Halaman Mahasiswa</a>
+        </p>
+      </section>
+    </main>
+
+    <!-- ==================== DASHBOARD ADMIN ==================== -->
+    <main class="form-card admin-card hidden" id="dashboardCard">
+      <header class="card-header">
+        <div class="header-row">
+          <div>
+            <span class="badge-orange">Panel Admin FTK</span>
+            <h1 class="card-title">Dashboard Legalisir Ijazah</h1>
+            <p class="card-subtitle">Fakultas Tarbiyah dan Keguruan · UIN Alauddin Makassar</p>
+          </div>
+          <div class="admin-user-bar">
+            <span class="admin-user-pill" id="adminUsernameBadge">Admin: -</span>
+            <button type="button" class="btn btn-light btn-sm" id="btnLogout">Logout</button>
+          </div>
+        </div>
+      </header>
+      <div class="accent-bar" aria-hidden="true"></div>
+
+      <section class="card-body">
+        <div id="dashAlert" class="alert hidden" role="alert"></div>
+
+        <!-- Filter Rentang Tanggal -->
+        <div class="filter-panel">
+          <div class="filter-row">
+            <div>
+              <label class="form-label" for="filterStartDate" style="font-size:12px;">Tanggal Mulai</label>
+              <input type="date" id="filterStartDate" class="form-input" style="padding:8px 10px;font-size:13px;" />
+            </div>
+            <div>
+              <label class="form-label" for="filterEndDate" style="font-size:12px;">Tanggal Akhir</label>
+              <input type="date" id="filterEndDate" class="form-input" style="padding:8px 10px;font-size:13px;" />
+            </div>
+            <div class="filter-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="btnApplyDate">Terapkan Filter</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnResetDate">Reset</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnRefresh">Muat Ulang</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Ringkasan -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Jumlah Pendaftar</div>
+            <div class="kpi-value" id="kpiPendaftar">0</div>
+            <div class="kpi-sub">Total pengajuan</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Mahasiswa Unik</div>
+            <div class="kpi-value" id="kpiUnik">0</div>
+            <div class="kpi-sub">Berdasarkan NIM</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Lembar</div>
+            <div class="kpi-value" id="kpiLembar">0</div>
+            <div class="kpi-sub">Lembar ijazah</div>
+          </div>
+          <div class="kpi-card kpi-verified">
+            <div class="kpi-label">Uang Terverifikasi</div>
+            <div class="kpi-value" id="kpiUangVerified">Rp 0</div>
+            <div class="kpi-sub">Terverifikasi, Diproses, Selesai</div>
+          </div>
+          <div class="kpi-card kpi-pending">
+            <div class="kpi-label">Menunggu Verifikasi</div>
+            <div class="kpi-value" id="kpiUangPending">Rp 0</div>
+            <div class="kpi-sub">Belum diverifikasi</div>
+          </div>
+        </div>
+
+        <!-- Ringkasan Jumlah per Status -->
+        <div class="status-summary-row" id="statusSummaryRow"></div>
+
+        <!-- Grafik Pendaftaran per Bulan -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <h2 class="chart-title">Grafik Pendaftaran per Bulan</h2>
+            <span class="field-hint" style="margin:0;">Menampilkan jumlah pengajuan &amp; nominal terverifikasi</span>
+          </div>
+          <div class="chart-bars" id="monthlyChart">
+            <div class="chart-empty">Memuat grafik...</div>
+          </div>
+        </div>
+
+        <!-- Toolbar Tabel -->
+        <h2 class="section-title" style="margin-bottom:10px;">Data Pendaftaran</h2>
+        <div class="table-toolbar">
+          <div class="table-search-group">
+            <input
+              type="text"
+              id="searchInput"
+              class="form-input"
+              style="padding:9px 12px;font-size:13px;"
+              placeholder="Cari nama, NIM, atau no. registrasi..."
+            />
+            <select id="statusFilter" class="form-select" style="padding:9px 12px;font-size:13px;max-width:220px;">
+              <option value="SEMUA">Semua Status</option>
+              <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+              <option value="Terverifikasi">Terverifikasi</option>
+              <option value="Diproses">Diproses</option>
+              <option value="Selesai">Selesai</option>
+              <option value="Ditolak">Ditolak</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btnExportCsv">
+            Ekspor CSV
+          </button>
+        </div>
+
+        <!-- Tabel Data -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>No Registrasi &amp; Waktu</th>
+                <th>Nama &amp; NIM</th>
+                <th>Lembar &amp; Biaya</th>
+                <th>Status</th>
+                <th>Catatan / Verifikasi</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr>
+                <td colspan="6" class="empty-state">Memuat data...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-footer admin-footer">
+      <p style="margin:0;">
+        © 2026 Fakultas Tarbiyah dan Keguruan · UIN Alauddin Makassar ·
+        <a href="index.html">Halaman Mahasiswa</a>
+      </p>
+    </footer>
+  </div>
+
+  <!-- Modal: Lihat Bukti Transfer -->
+  <div class="modal-backdrop hidden" id="proofModal" role="dialog" aria-modal="true" aria-labelledby="proofModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 class="modal-title" id="proofModalTitle">Bukti Transfer</h3>
+        <button type="button" class="modal-close" id="btnCloseProofModal" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body" id="proofModalBody" style="text-align:center;">
+        <p class="field-hint">Memuat file bukti transfer...</p>
+      </div>
+      <div class="modal-footer">
+        <a id="btnDownloadProof" class="btn btn-secondary btn-sm hidden" download>Unduh File</a>
+        <button type="button" class="btn btn-primary btn-sm" id="btnCloseProofFooter">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Ubah Status & Catatan -->
+  <div class="modal-backdrop hidden" id="statusModal" role="dialog" aria-modal="true" aria-labelledby="statusModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="statusModalTitle">Ubah Status Verifikasi</h3>
+        <button type="button" class="modal-close" id="btnCloseStatusModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="statusForm">
+        <div class="modal-body">
+          <div id="statusModalAlert" class="alert alert-error hidden"></div>
+          <p class="mb-12" style="font-size:13px;margin-top:0;">
+            No Registrasi: <strong id="modalNoReg">-</strong><br />
+            Pemohon: <strong id="modalNama">-</strong> (<span id="modalNim">-</span>)
+          </p>
+
+          <div class="form-group">
+            <label class="form-label" for="modalStatusSelect">Status <span class="required">*</span></label>
+            <select id="modalStatusSelect" class="form-select" required>
+              <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+              <option value="Terverifikasi">Terverifikasi</option>
+              <option value="Diproses">Diproses</option>
+              <option value="Selesai">Selesai</option>
+              <option value="Ditolak">Ditolak</option>
+            </select>
+          </div>
+
+          <div class="form-group mb-0">
+            <label class="form-label" for="modalCatatan">
+              Catatan <span id="catatanRequiredMark" class="required hidden">*</span>
+            </label>
+            <textarea
+              id="modalCatatan"
+              class="form-textarea"
+              maxlength="500"
+              placeholder="Tambahkan catatan (wajib diisi jika status Ditolak)"
+            ></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCancelStatus">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="btnSaveStatus">
+            <span id="btnSaveStatusSpinner" class="spinner hidden"></span>
+            <span id="btnSaveStatusText">Simpan Perubahan</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

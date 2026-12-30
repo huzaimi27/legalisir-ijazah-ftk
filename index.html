@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pendaftaran Legalisir Ijazah — FTK UIN Alauddin Makassar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page-wrapper">
+    <main class="form-card" id="mainCard">
+      <!-- Header hijau tua dengan badge oranye -->
+      <header class="card-header">
+        <span class="badge-orange">Layanan Akademik FTK</span>
+        <h1 class="card-title">Pendaftaran Legalisir Ijazah</h1>
+        <p class="card-subtitle">Fakultas Tarbiyah dan Keguruan · UIN Alauddin Makassar</p>
+      </header>
+
+      <!-- Garis aksen kuning dua-tingkat -->
+      <div class="accent-bar" aria-hidden="true"></div>
+
+      <!-- Bagian 1: Formulir Pendaftaran -->
+      <section class="card-body" id="formSection">
+        <h2 class="section-title">Identitas &amp; Data Legalisir</h2>
+        <p class="section-desc">
+          Lengkapi formulir berikut dengan benar. Kolom bertanda <span class="required">*</span> wajib diisi.
+        </p>
+
+        <div id="formAlert" class="alert alert-error hidden" role="alert"></div>
+
+        <!-- Informasi Rekening Tujuan (diambil dari sheet Pengaturan) -->
+        <div class="bank-card" aria-live="polite">
+          <div class="bank-card-header">
+            <h3 class="bank-card-title">Informasi Rekening Tujuan</h3>
+            <button type="button" class="btn btn-secondary btn-xs" id="btnCopyRek" title="Salin nomor rekening">
+              Salin No. Rek
+            </button>
+          </div>
+          <div class="bank-info-grid">
+            <div class="bank-row">
+              <span class="bank-key">Bank</span>
+              <span class="bank-val" id="bankName">Memuat...</span>
+            </div>
+            <div class="bank-row">
+              <span class="bank-key">Nomor Rekening</span>
+              <span class="bank-val bank-rekening" id="bankNumber">Memuat...</span>
+            </div>
+            <div class="bank-row">
+              <span class="bank-key">Atas Nama</span>
+              <span class="bank-val" id="bankOwner">Memuat...</span>
+            </div>
+            <div class="bank-row">
+              <span class="bank-key">Tarif Legalisir</span>
+              <span class="bank-val" id="tarifText">Rp 2.500 / lembar</span>
+            </div>
+          </div>
+        </div>
+
+        <form id="legalisirForm" novalidate>
+          <!-- Honeypot anti-spam -->
+          <div class="hp-field" aria-hidden="true">
+            <label for="website">Jangan diisi</label>
+            <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <!-- Tanggal & Jam Otomatis (WITA / Asia/Makassar) -->
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="tanggalAuto">Tanggal Pengajuan</label>
+              <input type="text" id="tanggalAuto" class="form-input" readonly />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="jamAuto">Jam (WITA · Asia/Makassar)</label>
+              <input type="text" id="jamAuto" class="form-input" readonly />
+            </div>
+          </div>
+          <span class="field-hint" style="margin-top:-12px;margin-bottom:18px;">
+            Tanggal dan jam terisi otomatis. Waktu resmi pengajuan dicatat oleh server saat data dikirim.
+          </span>
+
+          <!-- Nama Lengkap -->
+          <div class="form-group">
+            <label class="form-label" for="nama">Nama Lengkap <span class="required">*</span></label>
+            <input
+              type="text"
+              id="nama"
+              name="nama"
+              class="form-input"
+              placeholder="Masukkan nama lengkap sesuai ijazah"
+              maxlength="120"
+              required
+            />
+            <span class="field-hint">Tanpa gelar akademik kecuali tertulis di ijazah. Contoh: Muhammad Ridwan</span>
+            <span class="field-error hidden" id="errNama"></span>
+          </div>
+
+          <!-- NIM -->
+          <div class="form-group">
+            <label class="form-label" for="nim">NIM <span class="required">*</span></label>
+            <input
+              type="text"
+              id="nim"
+              name="nim"
+              class="form-input"
+              placeholder="Contoh: 20100120001"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="25"
+              required
+            />
+            <span class="field-hint">Hanya angka (disimpan sebagai teks sehingga angka 0 di depan tetap aman).</span>
+            <span class="field-error hidden" id="errNim"></span>
+          </div>
+
+          <!-- Jumlah Lembar & Total Biaya -->
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="jumlahLembar">Jumlah Lembar Legalisir <span class="required">*</span></label>
+              <input
+                type="number"
+                id="jumlahLembar"
+                name="jumlahLembar"
+                class="form-input"
+                min="1"
+                step="1"
+                value="1"
+                required
+              />
+              <span class="field-hint" id="hintLembar">Minimal 1 lembar (tanpa batas maksimal).</span>
+              <span class="field-error hidden" id="errLembar"></span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="totalBiaya">Total Biaya Transfer</label>
+              <input
+                type="text"
+                id="totalBiaya"
+                name="totalBiaya"
+                class="form-input"
+                value="Rp 2.500"
+                readonly
+              />
+              <span class="field-hint" id="hintTotal">1 lembar × Rp 2.500</span>
+            </div>
+          </div>
+
+          <!-- Upload Bukti Transfer -->
+          <div class="form-group">
+            <label class="form-label" for="buktiFile">Upload Bukti Transfer <span class="required">*</span></label>
+            <div class="upload-box" id="uploadBox">
+              <input
+                type="file"
+                id="buktiFile"
+                class="upload-input"
+                accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                required
+              />
+              <p class="upload-title">Klik untuk memilih file atau seret ke sini</p>
+              <p class="upload-sub">Format: JPG, PNG, atau PDF · Maksimal 5 MB</p>
+            </div>
+
+            <div id="filePreview" class="file-preview hidden">
+              <div class="file-preview-info">
+                <img id="previewImg" class="file-thumb hidden" alt="Pratinjau bukti transfer" />
+                <div id="previewPdf" class="file-pdf-badge hidden">PDF</div>
+                <div class="file-meta">
+                  <div class="file-name" id="previewName"></div>
+                  <div class="file-size" id="previewSize"></div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-xs" id="btnRemoveFile">Hapus</button>
+            </div>
+            <span class="field-error hidden" id="errFile"></span>
+          </div>
+
+          <!-- Ringkasan Biaya Cepat -->
+          <div class="total-box" style="margin-top:8px;">
+            <span class="total-box-label">Total yang harus ditransfer</span>
+            <span class="total-box-value" id="totalBiayaBadge">Rp 2.500</span>
+          </div>
+
+          <!-- Tombol Kirim -->
+          <div class="actions-row">
+            <button type="submit" class="btn btn-primary" id="btnSubmit">
+              <span id="btnSubmitSpinner" class="spinner hidden"></span>
+              <span id="btnSubmitText">Kirim Pendaftaran</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Bagian 2: Ringkasan Sukses (Siap Cetak) -->
+      <section class="card-body hidden" id="successSection">
+        <div class="success-hero">
+          <div class="success-icon" aria-hidden="true">✓</div>
+          <h2 class="section-title" style="font-size:20px;">Pendaftaran Berhasil Diterima</h2>
+          <p class="section-desc" style="margin-bottom:10px;">
+            Simpan atau cetak bukti pendaftaran berikut untuk keperluan pengecekan status legalisir ijazah Anda.
+          </p>
+          <div class="reg-number-box">
+            <span class="reg-number-label">Nomor Registrasi</span>
+            <span class="reg-number-value" id="resNoReg">-</span>
+          </div>
+        </div>
+
+        <table class="summary-table">
+          <tbody>
+            <tr>
+              <th>Tanggal &amp; Jam (Server WITA)</th>
+              <td id="resWaktu">-</td>
+            </tr>
+            <tr>
+              <th>Nama Lengkap</th>
+              <td id="resNama">-</td>
+            </tr>
+            <tr>
+              <th>NIM</th>
+              <td id="resNim">-</td>
+            </tr>
+            <tr>
+              <th>Jumlah Lembar</th>
+              <td id="resLembar">-</td>
+            </tr>
+            <tr>
+              <th>Total Biaya Transfer</th>
+              <td id="resTotal">-</td>
+            </tr>
+            <tr>
+              <th>Rekening Tujuan</th>
+              <td id="resRekening">-</td>
+            </tr>
+            <tr>
+              <th>Status</th>
+              <td><span class="status-badge status-menunggu" id="resStatus">Menunggu Verifikasi</span></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="alert alert-info mb-12">
+          Tim Fakultas Tarbiyah dan Keguruan akan memverifikasi bukti transfer Anda. Harap simpan nomor registrasi ini.
+        </div>
+
+        <div class="actions-row no-print">
+          <button type="button" class="btn btn-secondary" id="btnNewReg">Daftar Baru</button>
+          <button type="button" class="btn btn-primary" id="btnPrint">Cetak Ringkasan</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-footer no-print">
+      <p style="margin:0;">
+        © 2026 Fakultas Tarbiyah dan Keguruan · UIN Alauddin Makassar ·
+        <a href="admin.html">Portal Admin</a>
+      </p>
+    </footer>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
