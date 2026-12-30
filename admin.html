@@ -175,9 +175,14 @@
               <option value="Ditolak">Ditolak</option>
             </select>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" id="btnExportCsv">
-            Ekspor CSV
-          </button>
+          <div class="filter-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnOpenReport">
+              Generate Laporan Rekapan
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnExportCsv">
+              Ekspor CSV
+            </button>
+          </div>
         </div>
 
         <!-- Tabel Data -->
@@ -275,6 +280,92 @@
         </div>
       </form>
     </div>
+  </div>
+
+  <!-- Modal: Pengaturan Generate Laporan Rekapan -->
+  <div class="modal-backdrop hidden no-print" id="reportOptionsModal" role="dialog" aria-modal="true" aria-labelledby="reportOptionsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="reportOptionsTitle">Generate Laporan Rekapan</h3>
+        <button type="button" class="modal-close" id="btnCloseReportOptions" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="reportOptionsAlert" class="alert alert-error hidden"></div>
+        <p class="field-hint mt-0 mb-12" style="font-size:12.5px;">
+          Laporan akan dibuat dalam format siap cetak / PDF mengikuti filter tanggal, pencarian, dan status yang sedang aktif di dashboard.
+        </p>
+
+        <div class="form-group">
+          <label class="form-label" for="reportSubtitle">Subjudul Laporan</label>
+          <input
+            type="text"
+            id="reportSubtitle"
+            class="form-input"
+            value="Pembayaran Legalisir Ijazah — FTK UIN Alauddin Makassar"
+            maxlength="140"
+          />
+        </div>
+
+        <div class="form-group">
+          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:13px;">
+            <input type="checkbox" id="reportIncludeLampiran" checked style="margin-top:3px;width:16px;height:16px;accent-color:var(--green);" />
+            <span>
+              <strong>Sertakan Lampiran Foto Bukti Transfer</strong><br />
+              <span class="field-hint" style="margin-top:2px;">
+                Menampilkan halaman khusus berisi foto bukti transfer (3 kolom per baris) di bagian akhir laporan.
+              </span>
+            </span>
+          </label>
+        </div>
+
+        <div class="form-group mb-0">
+          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:13px;">
+            <input type="checkbox" id="reportVerifiedOnly" style="margin-top:3px;width:16px;height:16px;accent-color:var(--green);" />
+            <span>
+              <strong>Hanya status terverifikasi</strong><br />
+              <span class="field-hint" style="margin-top:2px;">
+                Jika tidak dicentang, seluruh data sesuai filter ikut ditampilkan dan baris selain <em>Terverifikasi / Diproses / Selesai</em> diberi tanda <code>*</code>.
+              </span>
+            </span>
+          </label>
+        </div>
+
+        <div id="reportProgressWrap" class="hidden" style="margin-top:16px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px;">
+            <span id="reportProgressText">Menyiapkan data laporan...</span>
+            <span id="reportProgressPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-bar" id="reportProgressBar" style="width:0%;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCancelReportOptions">Batal</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnGenerateReport">
+          <span id="btnGenerateReportSpinner" class="spinner hidden"></span>
+          <span id="btnGenerateReportText">Buat Laporan</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay Pratinjau & Cetak Laporan Rekapan -->
+  <div id="reportOverlay" class="report-overlay hidden" aria-label="Pratinjau Laporan Rekapan">
+    <div class="report-toolbar no-print">
+      <div class="report-toolbar-info">
+        <strong>Pratinjau Laporan Rekapan</strong>
+        <span id="reportToolbarMeta" class="field-hint" style="margin:0;color:rgba(255,255,255,0.85);"></span>
+      </div>
+      <div class="report-toolbar-actions">
+        <button type="button" class="btn btn-light btn-sm" id="btnCloseReportOverlay">Tutup</button>
+        <button type="button" class="btn btn-primary btn-sm" style="background:var(--yellow);color:#1F2937;" id="btnPrintReport">
+          Cetak / Simpan PDF
+        </button>
+      </div>
+    </div>
+
+    <div class="report-sheet" id="reportSheet"></div>
   </div>
 
   <script src="config.js"></script>

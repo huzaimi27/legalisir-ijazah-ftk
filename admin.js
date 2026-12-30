@@ -12,6 +12,9 @@
     rows: [],
     activeProofUrl: null,
     activeEditRow: null,
+    reportObjectUrls: [],
+    reportGenerating: false,
+    bankConfig: null,
     loading: false
   };
 
@@ -62,8 +65,30 @@
 
     searchInput: document.getElementById('searchInput'),
     statusFilter: document.getElementById('statusFilter'),
+    btnOpenReport: document.getElementById('btnOpenReport'),
     btnExportCsv: document.getElementById('btnExportCsv'),
     tableBody: document.getElementById('tableBody'),
+
+    reportOptionsModal: document.getElementById('reportOptionsModal'),
+    reportOptionsAlert: document.getElementById('reportOptionsAlert'),
+    reportSubtitle: document.getElementById('reportSubtitle'),
+    reportIncludeLampiran: document.getElementById('reportIncludeLampiran'),
+    reportVerifiedOnly: document.getElementById('reportVerifiedOnly'),
+    reportProgressWrap: document.getElementById('reportProgressWrap'),
+    reportProgressText: document.getElementById('reportProgressText'),
+    reportProgressPct: document.getElementById('reportProgressPct'),
+    reportProgressBar: document.getElementById('reportProgressBar'),
+    btnCloseReportOptions: document.getElementById('btnCloseReportOptions'),
+    btnCancelReportOptions: document.getElementById('btnCancelReportOptions'),
+    btnGenerateReport: document.getElementById('btnGenerateReport'),
+    btnGenerateReportSpinner: document.getElementById('btnGenerateReportSpinner'),
+    btnGenerateReportText: document.getElementById('btnGenerateReportText'),
+
+    reportOverlay: document.getElementById('reportOverlay'),
+    reportToolbarMeta: document.getElementById('reportToolbarMeta'),
+    btnCloseReportOverlay: document.getElementById('btnCloseReportOverlay'),
+    btnPrintReport: document.getElementById('btnPrintReport'),
+    reportSheet: document.getElementById('reportSheet'),
 
     proofModal: document.getElementById('proofModal'),
     proofModalTitle: document.getElementById('proofModalTitle'),
@@ -630,6 +655,390 @@
         el.btnExportCsv.disabled = false;
         el.btnExportCsv.textContent = 'Ekspor CSV';
       });
+  });
+
+  /* ========================================================================
+     GENERATE LAPORAN REKAPAN (SIAP CETAK / PDF + LAMPIRAN BUKTI TRANSFER)
+     ======================================================================== */
+  var VERIFIED_STATUSES = ['Terverifikasi', 'Diproses', 'Selesai'];
+  var FULL_MONTH_NAMES = {
+    '01': 'Januari', '02': 'Februari', '03': 'Maret', '04': 'April',
+    '05': 'Mei', '06': 'Juni', '07': 'Juli', '08': 'Agustus',
+    '09': 'September', '10': 'Oktober', '11': 'November', '12': 'Desember'
+  };
+
+  function formatTanggalIndo(isoDate) {
+    if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || '-';
+    var p = isoDate.split('-');
+    var day = parseInt(p[2], 10);
+    return day + ' ' + (FULL_MONTH_NAMES[p[1]] || p[1]) + ' ' + p[0];
+  }
+
+  function formatRupiahCompact(amount) {
+    return 'Rp' + (Number(amount) || 0).toLocaleString('id-ID');
+  }
+
+  function revokeReportUrls() {
+    if (state.reportObjectUrls && state.reportObjectUrls.length > 0) {
+      state.reportObjectUrls.forEach(function (u) {
+        try { URL.revokeObjectURL(u); } catch (e) {}
+      });
+      state.reportObjectUrls = [];
+    }
+  }
+
+  function setReportProgress(text, pct) {
+    var clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    el.reportProgressWrap.classList.remove('hidden');
+    el.reportProgressText.textContent = text;
+    el.reportProgressPct.textContent = clamped + '%';
+    el.reportProgressBar.style.width = clamped + '%';
+  }
+
+  function openReportOptionsModal() {
+    hideAlert(el.reportOptionsAlert);
+    el.reportProgressWrap.classList.add('hidden');
+    el.reportOptionsModal.classList.remove('hidden');
+  }
+
+  function closeReportOptionsModal() {
+    if (state.reportGenerating) return;
+    el.reportOptionsModal.classList.add('hidden');
+  }
+
+  function closeReportOverlay() {
+    el.reportOverlay.classList.add('hidden');
+    document.body.classList.remove('report-mode');
+    el.reportSheet.innerHTML = '';
+    revokeReportUrls();
+  }
+
+  function fetchBankConfig() {
+    if (state.bankConfig) {
+      return Promise.resolve(state.bankConfig);
+    }
+    return fetch(API_URL + '?action=getConfig', { method: 'GET' })
+      .then(function (r) { return r.json(); })
+      .then(function (json) {
+        if (json && json.ok && json.config) {
+          state.bankConfig = json.config;
+          return json.config;
+        }
+        return {};
+      })
+      .catch(function () { return {}; });
+  }
+
+  function fetchProofImageBatch(rows, concurrency) {
+    var results = new Array(rows.length);
+    var nextIndex = 0;
+    var doneCount = 0;
+
+    function worker() {
+      if (nextIndex >= rows.length) return Promise.resolve();
+      var idx = nextIndex++;
+      var row = rows[idx];
+
+      if (!row.fileId) {
+        results[idx] = { status: 'missing', reason: 'Tidak ada file' };
+        doneCount++;
+        setReportProgress('Memuat lampiran bukti ' + doneCount + ' / ' + rows.length + '...', 25 + (doneCount / rows.length) * 70);
+        return worker();
+      }
+
+      return apiPost({
+        action: 'adminGetFile',
+        token: state.token,
+        fileId: row.fileId
+      })
+        .then(function (json) {
+          if (json && json.code === 'UNAUTHORIZED') {
+            throw json;
+          }
+          if (!json || !json.ok || !json.base64) {
+            results[idx] = { status: 'error', reason: (json && json.error) || 'Gagal memuat file' };
+          } else {
+            var mime = String(json.mimeType || '').toLowerCase();
+            if (mime.indexOf('image/') === 0) {
+              var blob = base64ToBlob(json.base64, mime);
+              var url = URL.createObjectURL(blob);
+              state.reportObjectUrls.push(url);
+              results[idx] = { status: 'image', url: url, fileName: json.fileName || '' };
+            } else if (mime === 'application/pdf') {
+              results[idx] = { status: 'pdf', fileName: json.fileName || (row.noRegistrasi + '.pdf') };
+            } else {
+              results[idx] = { status: 'other', fileName: json.fileName || 'file' };
+            }
+          }
+        })
+        .catch(function (err) {
+          if (err && err.code === 'UNAUTHORIZED') throw err;
+          results[idx] = { status: 'error', reason: 'Gagal mengambil file' };
+        })
+        .then(function () {
+          doneCount++;
+          setReportProgress('Memuat lampiran bukti ' + doneCount + ' / ' + rows.length + '...', 25 + (doneCount / rows.length) * 70);
+          return worker();
+        });
+    }
+
+    var pool = [];
+    var limit = Math.min(concurrency || 3, rows.length || 1);
+    for (var w = 0; w < limit; w++) {
+      pool.push(worker());
+    }
+    return Promise.all(pool).then(function () { return results; });
+  }
+
+  function buildReportHtml(rows, bankCfg, subtitle, proofResults, includeLampiran, verifiedOnly) {
+    var rekeningText = '-';
+    if (bankCfg && (bankCfg.bank || bankCfg.nomorRekening)) {
+      rekeningText = (bankCfg.bank || '-') + ' ' + (bankCfg.nomorRekening || '') +
+        (bankCfg.namaPemilik ? ' a.n. ' + bankCfg.namaPemilik : '');
+    }
+
+    var periodeText = 'Semua periode';
+    if (el.filterStartDate.value || el.filterEndDate.value) {
+      var sLabel = el.filterStartDate.value ? formatTanggalIndo(el.filterStartDate.value) : 'Awal';
+      var eLabel = el.filterEndDate.value ? formatTanggalIndo(el.filterEndDate.value) : 'Sekarang';
+      periodeText = sLabel + ' – ' + eLabel;
+    } else if (rows.length > 0) {
+      var dates = rows.map(function (r) { return r.tanggal; }).filter(Boolean).sort();
+      if (dates.length > 0) {
+        periodeText = dates[0] === dates[dates.length - 1]
+          ? formatTanggalIndo(dates[0])
+          : formatTanggalIndo(dates[0]) + ' – ' + formatTanggalIndo(dates[dates.length - 1]);
+      }
+    }
+
+    var totalLembar = 0;
+    var totalNominal = 0;
+    var hasUnverified = false;
+
+    var rowsHtml = rows.map(function (r, idx) {
+      var isCounted = VERIFIED_STATUSES.indexOf(r.status) !== -1;
+      if (isCounted) {
+        totalLembar += Number(r.jumlahLembar) || 0;
+        totalNominal += Number(r.totalBiaya) || 0;
+      } else {
+        hasUnverified = true;
+      }
+      var nominalText = formatRupiahCompact(r.totalBiaya) + (isCounted ? '' : ' *');
+
+      return (
+        '<tr>' +
+          '<td class="rpt-c rpt-nw">' + (idx + 1) + '</td>' +
+          '<td class="rpt-nw">' + escapeHtml(formatTanggalIndo(r.tanggal)) + '</td>' +
+          '<td class="rpt-nw">' + escapeHtml(r.noRegistrasi) + '</td>' +
+          '<td>' + escapeHtml(r.nama || '(tidak tertera)') +
+            (r.nim ? '<div class="rpt-sub">NIM: ' + escapeHtml(r.nim) + '</div>' : '') +
+          '</td>' +
+          '<td class="rpt-c rpt-nw">' + escapeHtml(r.jumlahLembar) + '</td>' +
+          '<td class="rpt-r rpt-nw">' + escapeHtml(nominalText) + '</td>' +
+          '<td class="rpt-c rpt-nw">' + escapeHtml(r.status) + '</td>' +
+        '</tr>'
+      );
+    }).join('');
+
+    var footnoteHtml =
+      '<p class="rpt-footnote">' +
+        '<em>Keterangan:</em> Data bersumber dari sistem Pendaftaran Legalisir Ijazah FTK UIN Alauddin Makassar.' +
+        (verifiedOnly
+          ? ' Laporan ini hanya memuat transaksi berstatus <strong>Terverifikasi</strong>, <strong>Diproses</strong>, dan <strong>Selesai</strong>.'
+          : (hasUnverified
+            ? ' <strong>*</strong> Tidak dihitung dalam total nominal karena status masih <em>Menunggu Verifikasi</em> atau <em>Ditolak</em>.'
+            : '')) +
+      '</p>';
+
+    var lampiranHtml = '';
+    if (includeLampiran && rows.length > 0) {
+      var cardsHtml = rows.map(function (r, idx) {
+        var proof = proofResults[idx] || { status: 'missing' };
+        var mediaHtml = '';
+        if (proof.status === 'image') {
+          mediaHtml = '<img class="rpt-lampiran-img" src="' + escapeHtml(proof.url) + '" alt="Lampiran ' + (idx + 1) + '" />';
+        } else if (proof.status === 'pdf') {
+          mediaHtml = '<div class="rpt-lampiran-placeholder"><strong>Dokumen PDF</strong><span>' + escapeHtml(proof.fileName) + '</span></div>';
+        } else {
+          mediaHtml = '<div class="rpt-lampiran-placeholder"><span>' + escapeHtml(proof.reason || 'Foto tidak tersedia') + '</span></div>';
+        }
+
+        return (
+          '<div class="rpt-lampiran-card">' +
+            '<div class="rpt-lampiran-frame">' + mediaHtml + '</div>' +
+            '<div class="rpt-lampiran-cap">' +
+              '<strong>Lampiran ' + (idx + 1) + '</strong>' +
+              '<div>Tanggal: ' + escapeHtml(formatTanggalIndo(r.tanggal)) + '</div>' +
+              '<div>' + escapeHtml(r.nama || '-') + ' — ' + escapeHtml(formatRupiahCompact(r.totalBiaya)) + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      lampiranHtml =
+        '<section class="rpt-lampiran-section">' +
+          '<h2 class="rpt-lampiran-title">LAMPIRAN FOTO BUKTI TRANSFER</h2>' +
+          '<div class="rpt-lampiran-grid">' + cardsHtml + '</div>' +
+        '</section>';
+    }
+
+    var filterInfo = [];
+    if (el.statusFilter.value && el.statusFilter.value !== 'SEMUA') {
+      filterInfo.push('Status: ' + el.statusFilter.value);
+    }
+    if (verifiedOnly) {
+      filterInfo.push('Khusus Terverifikasi');
+    }
+    if (el.searchInput.value.trim()) {
+      filterInfo.push('Pencarian: "' + el.searchInput.value.trim() + '"');
+    }
+
+    return (
+      '<div class="rpt-header">' +
+        '<h1 class="rpt-title">REKAPITULASI BUKTI TRANSFER</h1>' +
+        '<p class="rpt-subtitle">' + escapeHtml(subtitle) + '</p>' +
+      '</div>' +
+      '<table class="rpt-meta">' +
+        '<tr><td class="rpt-meta-k">Rekening Tujuan</td><td class="rpt-meta-sep">:</td><td>' + escapeHtml(rekeningText) + '</td></tr>' +
+        '<tr><td class="rpt-meta-k">Periode</td><td class="rpt-meta-sep">:</td><td>' + escapeHtml(periodeText) + '</td></tr>' +
+        '<tr><td class="rpt-meta-k">Jumlah Transaksi</td><td class="rpt-meta-sep">:</td><td>' + rows.length + ' transaksi' +
+          (filterInfo.length ? ' (' + escapeHtml(filterInfo.join(' · ')) + ')' : '') + '</td></tr>' +
+      '</table>' +
+      '<table class="rpt-table">' +
+        '<thead>' +
+          '<tr>' +
+            '<th class="rpt-col-no">No</th>' +
+            '<th class="rpt-col-tgl">Tanggal</th>' +
+            '<th class="rpt-col-reg">No. Registrasi</th>' +
+            '<th>Nama Mahasiswa / NIM</th>' +
+            '<th class="rpt-col-lbr">Lbr</th>' +
+            '<th class="rpt-col-nom">Nominal</th>' +
+            '<th class="rpt-col-st">Status</th>' +
+          '</tr>' +
+        '</thead>' +
+        '<tbody>' +
+          (rowsHtml || '<tr><td colspan="7" class="rpt-c" style="padding:20px;">Tidak ada data pada filter ini.</td></tr>') +
+        '</tbody>' +
+        '<tfoot>' +
+          '<tr class="rpt-total-row">' +
+            '<td colspan="4" class="rpt-c">TOTAL TERVERIFIKASI</td>' +
+            '<td class="rpt-c rpt-nw">' + totalLembar.toLocaleString('id-ID') + '</td>' +
+            '<td class="rpt-r rpt-nw">' + escapeHtml(formatRupiahCompact(totalNominal)) + '</td>' +
+            '<td></td>' +
+          '</tr>' +
+        '</tfoot>' +
+      '</table>' +
+      footnoteHtml +
+      lampiranHtml
+    );
+  }
+
+  function handleGenerateReport() {
+    if (state.reportGenerating) return;
+    hideAlert(el.reportOptionsAlert);
+
+    var includeLampiran = el.reportIncludeLampiran.checked;
+    var verifiedOnly = el.reportVerifiedOnly.checked;
+    var subtitle = el.reportSubtitle.value.trim() || 'Pembayaran Legalisir Ijazah — FTK UIN Alauddin Makassar';
+
+    state.reportGenerating = true;
+    el.btnGenerateReport.disabled = true;
+    el.btnCancelReportOptions.disabled = true;
+    el.btnGenerateReportSpinner.classList.remove('hidden');
+    el.btnGenerateReportText.textContent = 'Memproses...';
+    setReportProgress('Mengambil data transaksi & rekening...', 12);
+
+    Promise.all([
+      fetchBankConfig(),
+      apiPost({
+        action: 'adminListData',
+        token: state.token,
+        startDate: el.filterStartDate.value,
+        endDate: el.filterEndDate.value,
+        status: el.statusFilter.value,
+        search: el.searchInput.value.trim()
+      })
+    ])
+      .then(function (results) {
+        var bankCfg = results[0] || {};
+        var listJson = results[1];
+        if (listJson && listJson.code === 'UNAUTHORIZED') {
+          throw listJson;
+        }
+        if (!listJson || !listJson.ok) {
+          throw new Error((listJson && listJson.error) || 'Gagal memuat data untuk laporan.');
+        }
+
+        var rows = (listJson.rows || []).slice();
+        if (verifiedOnly) {
+          rows = rows.filter(function (r) {
+            return VERIFIED_STATUSES.indexOf(r.status) !== -1;
+          });
+        }
+
+        // Urutkan kronologis (terlama ke terbaru), sesuai format laporan PDF
+        rows.sort(function (a, b) {
+          var keyA = (a.tanggal || '') + ' ' + (a.jam || '') + ' ' + (a.noRegistrasi || '');
+          var keyB = (b.tanggal || '') + ' ' + (b.jam || '') + ' ' + (b.noRegistrasi || '');
+          return keyA.localeCompare(keyB);
+        });
+
+        revokeReportUrls();
+
+        if (includeLampiran && rows.length > 0) {
+          setReportProgress('Memuat lampiran bukti 0 / ' + rows.length + '...', 25);
+          return fetchProofImageBatch(rows, 3).then(function (proofResults) {
+            return { rows: rows, bankCfg: bankCfg, proofResults: proofResults };
+          });
+        }
+        return { rows: rows, bankCfg: bankCfg, proofResults: [] };
+      })
+      .then(function (bundle) {
+        setReportProgress('Menyusun halaman laporan...', 98);
+        el.reportSheet.innerHTML = buildReportHtml(
+          bundle.rows,
+          bundle.bankCfg,
+          subtitle,
+          bundle.proofResults,
+          includeLampiran,
+          verifiedOnly
+        );
+        el.reportToolbarMeta.textContent = bundle.rows.length + ' transaksi siap dicetak / disimpan sebagai PDF';
+
+        state.reportGenerating = false;
+        el.reportOptionsModal.classList.add('hidden');
+        document.body.classList.add('report-mode');
+        el.reportOverlay.classList.remove('hidden');
+        el.reportOverlay.scrollTop = 0;
+      })
+      .catch(function (err) {
+        if (err && err.code === 'UNAUTHORIZED') {
+          state.reportGenerating = false;
+          el.reportOptionsModal.classList.add('hidden');
+          handleUnauthorized(err.error);
+          return;
+        }
+        showAlert(el.reportOptionsAlert, (err && err.message) || 'Gagal membuat laporan rekapan.', 'error');
+      })
+      .finally(function () {
+        state.reportGenerating = false;
+        el.btnGenerateReport.disabled = false;
+        el.btnCancelReportOptions.disabled = false;
+        el.btnGenerateReportSpinner.classList.add('hidden');
+        el.btnGenerateReportText.textContent = 'Buat Laporan';
+      });
+  }
+
+  el.btnOpenReport.addEventListener('click', openReportOptionsModal);
+  el.btnCloseReportOptions.addEventListener('click', closeReportOptionsModal);
+  el.btnCancelReportOptions.addEventListener('click', closeReportOptionsModal);
+  el.reportOptionsModal.addEventListener('click', function (e) {
+    if (e.target === el.reportOptionsModal) closeReportOptionsModal();
+  });
+  el.btnGenerateReport.addEventListener('click', handleGenerateReport);
+  el.btnCloseReportOverlay.addEventListener('click', closeReportOverlay);
+  el.btnPrintReport.addEventListener('click', function () {
+    window.print();
   });
 
   /* ========================================================================

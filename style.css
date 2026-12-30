@@ -1137,10 +1137,281 @@ html, body {
 .mb-0 { margin-bottom: 0; }
 .mb-12 { margin-bottom: 12px; }
 
-/* Print Styles untuk Ringkasan Pendaftaran */
+/* ==========================================================================
+   LAPORAN REKAPAN BUKTI TRANSFER (PRATINJAU & CETAK PDF)
+   ========================================================================== */
+.progress-track {
+  width: 100%;
+  height: 8px;
+  background: #E5ECE8;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: var(--green);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+body.report-mode > .page-wrapper {
+  display: none !important;
+}
+
+.report-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: #E5E7EB;
+  overflow-y: auto;
+  padding-bottom: 40px;
+}
+
+.report-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--green);
+  color: var(--white);
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+}
+
+.report-toolbar-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13.5px;
+}
+
+.report-toolbar-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.report-sheet {
+  width: 100%;
+  max-width: 210mm;
+  min-height: 297mm;
+  margin: 20px auto;
+  background: #FFFFFF;
+  color: #111827;
+  padding: 16mm 14mm;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+  font-family: Arial, 'Poppins', sans-serif;
+  font-size: 9.5pt;
+  line-height: 1.35;
+}
+
+.rpt-header {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.rpt-title {
+  margin: 0;
+  font-size: 14.5pt;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #000000;
+}
+
+.rpt-subtitle {
+  margin: 4px 0 0;
+  font-size: 10pt;
+  color: #1F2937;
+}
+
+.rpt-meta {
+  border-collapse: collapse;
+  margin-bottom: 14px;
+  font-size: 9.5pt;
+}
+
+.rpt-meta td {
+  padding: 2px 0;
+  vertical-align: top;
+}
+
+.rpt-meta-k {
+  width: 122px;
+  font-weight: 400;
+}
+
+.rpt-meta-sep {
+  width: 14px;
+  text-align: center;
+}
+
+.rpt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 8.8pt;
+}
+
+.rpt-table thead {
+  display: table-header-group;
+}
+
+.rpt-table th,
+.rpt-table td {
+  border: 1px solid #808892;
+  padding: 6px 7px;
+  vertical-align: top;
+}
+
+.rpt-table thead th {
+  background-color: #DCE6F2;
+  color: #000000;
+  font-weight: 700;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.rpt-table tbody tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.rpt-col-no { width: 32px; }
+.rpt-col-tgl { width: 92px; }
+.rpt-col-reg { width: 112px; }
+.rpt-col-lbr { width: 36px; }
+.rpt-col-nom { width: 88px; }
+.rpt-col-st { width: 104px; }
+
+.rpt-c { text-align: center; }
+.rpt-r { text-align: right; }
+.rpt-nw { white-space: nowrap; }
+
+.rpt-sub {
+  font-size: 7.8pt;
+  color: #4B5563;
+  margin-top: 1px;
+}
+
+.rpt-total-row td {
+  font-weight: 700;
+  background-color: #F3F6FA;
+  border-top: 1.5px solid #4B5563;
+  padding: 7px;
+}
+
+.rpt-footnote {
+  margin: 8px 0 0;
+  font-size: 8pt;
+  color: #374151;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+/* Bagian Lampiran Foto Bukti Transfer */
+.rpt-lampiran-section {
+  page-break-before: always;
+  break-before: page;
+  padding-top: 6px;
+}
+
+.rpt-lampiran-title {
+  text-align: center;
+  font-size: 13.5pt;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #000000;
+  margin: 0 0 18px;
+}
+
+.rpt-lampiran-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 12px;
+}
+
+.rpt-lampiran-card {
+  break-inside: avoid;
+  page-break-inside: avoid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.rpt-lampiran-frame {
+  width: 100%;
+  height: 225px;
+  border: 1px solid #CBD5E1;
+  background: #F8FAFC;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.rpt-lampiran-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.rpt-lampiran-placeholder {
+  text-align: center;
+  padding: 12px;
+  font-size: 8pt;
+  color: #64748B;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  word-break: break-word;
+}
+
+.rpt-lampiran-cap {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 8pt;
+  line-height: 1.35;
+  color: #111827;
+}
+
+/* Print Styles untuk Ringkasan Pendaftaran & Laporan Rekapan */
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 10mm;
+  }
   body {
     background: #FFFFFF !important;
+  }
+  body.report-mode > .page-wrapper,
+  body.report-mode .modal-backdrop {
+    display: none !important;
+  }
+  .report-overlay {
+    position: static !important;
+    background: #FFFFFF !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .report-sheet {
+    max-width: 100% !important;
+    min-height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+  .rpt-table thead th,
+  .rpt-total-row td {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .page-wrapper {
     padding: 0 !important;
